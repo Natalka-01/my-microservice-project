@@ -1,6 +1,6 @@
-# Terraform AWS Infrastructure (Lesson 5)
+# Terraform AWS Infrastructure & EKS Deployment (Lesson 7)
 
-AWS infrastructure built using Terraform modules (S3 backend, VPC, and ECR).
+AWS infrastructure built using Terraform modules (S3 backend, VPC, ECR, and EKS) with a Django application deployed via Helm.
 
 ## Project Structure
 
@@ -10,11 +10,13 @@ AWS infrastructure built using Terraform modules (S3 backend, VPC, and ECR).
 ├── backend.tf               # Remote state configuration (S3 + DynamoDB)
 ├── outputs.tf               # Root outputs
 ├── README.md                # Project documentation
+├── charts/
+│   └── django-app/          # Helm chart (Deployment, Service, HPA, ConfigMap)
 └── modules/
     ├── s3-backend/          # S3 bucket and DynamoDB table for state locking
     ├── vpc/                 # VPC, subnets, IGW, NAT Gateway, and route tables
-    └── ecr/                 # ECR repository for Docker images
-```
+    ├── ecr/                 # ECR repository for Docker images
+    └── eks/                 # EKS cluster and managed node group
 
 ## Modules
 
@@ -22,18 +24,19 @@ AWS infrastructure built using Terraform modules (S3 backend, VPC, and ECR).
 - **`vpc`** — deploys a VPC (`10.0.0.0/16`), 3 public and 3 private subnets, an Internet Gateway, a NAT Gateway, and route tables.
 - **`ecr`** — creates a private ECR repository with image scanning on push (`scan_on_push = true`), an access policy, and outputs the repository URL.
 
-## Usage
-
-```bash
-# Initialize providers, modules, and backend
+# 1. Provision infrastructure
 terraform init
-
-# Preview infrastructure changes
-terraform plan
-
-# Apply configuration
 terraform apply
 
-# Destroy all resources
+# 2. Configure kubectl
+aws eks update-kubeconfig --region eu-north-1 --name lesson-7-eks
+
+# 3. Deploy Django app via Helm
+helm install django-app ./charts/django-app
+
+# 4. Verify resources
+kubectl get pods,svc,hpa,configmap
+
+# 5. Cleanup
+helm uninstall django-app
 terraform destroy
-```
